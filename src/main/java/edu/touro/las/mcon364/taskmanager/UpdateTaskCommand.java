@@ -1,6 +1,8 @@
 package edu.touro.las.mcon364.taskmanager;
 
-public class UpdateTaskCommand implements Command {
+//we need to add either final, sealed, or non-sealed into classes that are permitted to extend
+//our sealed interface Command
+public final class UpdateTaskCommand implements Command {
     private final TaskRegistry registry;
     private final String taskName;
     private final Priority newPriority;
