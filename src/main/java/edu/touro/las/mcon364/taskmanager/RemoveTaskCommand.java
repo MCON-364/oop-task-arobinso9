@@ -12,6 +12,9 @@ public final class RemoveTaskCommand implements Command {
     }
 
     public void execute() {
+        //check to see if the task even exists
+        Task existing = registry.get(name)
+                .orElseThrow(() -> new TaskNotFoundException("Task '" + name + "' not found"));
         registry.remove(name);
     }
 }

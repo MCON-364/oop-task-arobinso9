@@ -12,6 +12,9 @@ public final class AddTaskCommand implements Command {
     }
 
     public void execute() {
+        if (registry.get(task.name()).isPresent()){
+            throw new DuplicateTaskException("Task '" + task + "' already exists");
+        }
         registry.add(task);
     }
 }

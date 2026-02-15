@@ -14,6 +14,7 @@ public class TaskManager {
             case AddTaskCommand add -> add.execute();
             case RemoveTaskCommand remove -> remove.execute();
             case UpdateTaskCommand update -> update.execute();
+            case GroupTasksByPriority group -> group.execute();
         }
     }
 }
