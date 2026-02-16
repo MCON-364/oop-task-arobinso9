@@ -12,6 +12,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for Command implementations.
  * After sealing the Command interface and refactoring, these tests should still pass.
  */
+// since we refactored and now return Optional <Task> instead of regular task:
+// we need to "unwrap" the Optional in the tests using .get() (since these are tests
+// and we expect the value to be there) or .orElseThrow().
+// so we change this: assertEquals(Priority.HIGH, registry.get("Task").priority(), ...);
+// to this: assertEquals(Priority.HIGH, registry.get("Task").get().priority(), ...);
+// change any asserNulls , to assertTrue or something else bc we are dealing with Optional boxes
 class CommandTest {
     private TaskRegistry registry;
 
@@ -34,15 +40,16 @@ class CommandTest {
 
     @Test
     @DisplayName("AddTaskCommand should replace existing task with same name")
+    // Since I made an exception for this, an exception will be thrown for adding duplicate tasks
     void testAddTaskCommandReplacement() {
         Task originalTask = new Task("Task", Priority.LOW);
         Task replacementTask = new Task("Task", Priority.HIGH);
 
         new AddTaskCommand(registry, originalTask).execute();
-        new AddTaskCommand(registry, replacementTask).execute();
+        assertThrows(DuplicateTaskException.class, () -> {
+            new AddTaskCommand(registry, replacementTask).execute();
+        });
 
-        assertEquals(Priority.HIGH, registry.get("Task").priority(),
-                "Replacement task should have new priority");
     }
 
     @Test
@@ -53,7 +60,7 @@ class CommandTest {
         Command command = new RemoveTaskCommand(registry, "To be removed");
         command.execute();
 
-        assertNull(registry.get("To be removed"), "Task should be removed from registry");
+        assertTrue(registry.get("To be removed").isEmpty(), "Task should be removed from registry");
     }
 
     @Test
@@ -61,8 +68,7 @@ class CommandTest {
     void testRemoveTaskCommandNonExistent() {
         Command command = new RemoveTaskCommand(registry, "Non-existent");
 
-        assertDoesNotThrow(command::execute,
-                "Removing non-existent task should not throw exception");
+        assertThrows(TaskNotFoundException.class, () -> command.execute());
     }
 
     @Test
@@ -74,8 +80,8 @@ class CommandTest {
         command.execute();
 
         Optional<Task> updated = registry.get("Update me");
-        assertNotNull(updated, "Task should still exist after update");
-        assertEquals(Priority.HIGH, updated.priority(), "Priority should be updated to HIGH");
+        assertTrue(registry.get("Non-existent").isEmpty());
+        assertEquals(Priority.HIGH, updated.get().priority(), "Priority should be updated to HIGH");
     }
 
     @Test
@@ -86,7 +92,7 @@ class CommandTest {
         Command command = new UpdateTaskCommand(registry, "Important task", Priority.LOW);
         command.execute();
 
-        Task updated = registry.get("Important task");
+        Task updated = registry.get("Important task").get();
         assertEquals("Important task", updated.name(), "Task name should be preserved");
     }
 
@@ -96,11 +102,11 @@ class CommandTest {
         Command command = new UpdateTaskCommand(registry, "Non-existent", Priority.HIGH);
 
         // Pre-refactor: this should not throw, just print a warning
-        assertDoesNotThrow(command::execute,
-                "Updating non-existent task should not throw (before custom exception refactoring)");
+        // after refacroring: we change the assertDoesNotThrow to assertThrows
+        assertThrows(TaskNotFoundException.class, () -> command.execute());
 
         // Task should not be created
-        assertNull(registry.get("Non-existent"),
+        assertTrue(registry.get("Non-existent").isEmpty(),
                 "Non-existent task should not be created by update");
     }
 
@@ -111,7 +117,7 @@ class CommandTest {
 
         new UpdateTaskCommand(registry, "Flexible", Priority.LOW).execute();
 
-        assertEquals(Priority.LOW, registry.get("Flexible").priority(),
+        assertEquals(Priority.LOW, registry.get("Flexible").get().priority(),
                 "Should allow decreasing priority");
     }
 
@@ -122,7 +128,7 @@ class CommandTest {
 
         new UpdateTaskCommand(registry, "Urgent", Priority.HIGH).execute();
 
-        assertEquals(Priority.HIGH, registry.get("Urgent").priority(),
+        assertEquals(Priority.HIGH, registry.get("Urgent").get().priority(),
                 "Should allow increasing priority");
     }
 }

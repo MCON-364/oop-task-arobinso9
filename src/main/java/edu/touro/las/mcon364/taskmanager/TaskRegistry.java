@@ -23,6 +23,9 @@ public class TaskRegistry {
     }
 
     public void remove(String name) {
+        if(!tasks.containsKey(name)){
+            throw new TaskNotFoundException(String.format("Task with name %s not found", name));
+        }
         tasks.remove(name);
     }
 
