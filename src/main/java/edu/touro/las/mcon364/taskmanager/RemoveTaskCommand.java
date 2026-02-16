@@ -1,6 +1,8 @@
 package edu.touro.las.mcon364.taskmanager;
 
-public class RemoveTaskCommand implements Command {
+//we need to add either final, sealed, or non-sealed into classes that are permitted to extend
+//our sealed interface Command
+public final class RemoveTaskCommand implements Command {
     private final TaskRegistry registry;
     private final String name;
 
@@ -10,6 +12,9 @@ public class RemoveTaskCommand implements Command {
     }
 
     public void execute() {
+        //check to see if the task even exists
+        Task existing = registry.get(name)
+                .orElseThrow(() -> new TaskNotFoundException("Task '" + name + "' not found"));
         registry.remove(name);
     }
 }
